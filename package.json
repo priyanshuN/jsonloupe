@@ -89,7 +89,7 @@
   "devDependencies": {
     "@axe-core/playwright": "^4.13.0",
     "@biomejs/biome": "^2.5.7",
-    "@bokuweb/zstd-wasm": "^0.0.27",
+    "@bokuweb/zstd-wasm": "^0.0.28",
     "@codemirror/commands": "^6.6.0",
     "@codemirror/lang-javascript": "^6.2.5",
     "@codemirror/lang-json": "^6.0.1",
