@@ -11,13 +11,16 @@
 // package's exports map, exactly as codec.ts already does for the wasm itself.
 
 import wasmBytes from '../../node_modules/@bokuweb/zstd-wasm/dist/web/zstd.wasm?bytes';
-import { Module, waitInitialized } from '../../node_modules/@bokuweb/zstd-wasm/dist/web/module.js';
+import { initialize } from '../../node_modules/@bokuweb/zstd-wasm/dist/web/module.js';
 
 export { compress } from '../../node_modules/@bokuweb/zstd-wasm/dist/web/simple/compress.js';
 export { decompress } from '../../node_modules/@bokuweb/zstd-wasm/dist/web/simple/decompress.js';
 
-/** Signature-compatible with the package's `init(path?)`; the path is moot here. */
+/**
+ * Signature-compatible with the package's `init(path?)`; the path is moot here.
+ * Since 0.0.28 the module takes a loader for the wasm bytes and memoizes the
+ * setup, so repeat calls share one initialization.
+ */
 export async function init(_path?: string): Promise<void> {
-  (Module as unknown as { init(binary: Uint8Array): void }).init(wasmBytes);
-  await waitInitialized();
+  await initialize(async () => wasmBytes);
 }
