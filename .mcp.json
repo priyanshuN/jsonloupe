@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "jsonloupe": {
+      "command": "node",
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/server/jsonloupe-mcp.mjs"
+      ]
+    }
+  }
+}

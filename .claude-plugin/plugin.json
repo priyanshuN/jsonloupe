@@ -1,0 +1,22 @@
+{
+  "name": "jsonloupe",
+  "displayName": "jsonloupe",
+  "version": "1.10.0",
+  "description": "Ask questions about JSON files on your computer, however large: exact counts, field profiles, comparisons, and Excel or CSV exports, without loading the file into the conversation.",
+  "author": {
+    "name": "Priyanshu Nandan",
+    "url": "https://github.com/priyanshuN"
+  },
+  "homepage": "https://jsonloupe.dev",
+  "repository": "https://github.com/priyanshuN/jsonloupe",
+  "license": "MIT",
+  "keywords": [
+    "json",
+    "jsonl",
+    "large-files",
+    "query",
+    "diff",
+    "csv",
+    "excel"
+  ]
+}
