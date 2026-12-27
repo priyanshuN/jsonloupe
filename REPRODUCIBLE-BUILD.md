@@ -1,6 +1,6 @@
 # Reproducible build
 
-jsonloupe's browser, CLI, MCP, Claude-extension, and npm-package outputs are reproducible from an
+jsonloupe's browser, CLI, MCP, Claude-extension, Claude-plugin, and npm-package outputs are reproducible from an
 exact source commit. The build uses the committed `package-lock.json`, Node
 24.22.1, npm 11.19.1, UTC, the C locale, and a fixed `SOURCE_DATE_EPOCH`.
 
@@ -18,7 +18,8 @@ npm run check:reproducible-build
 
 The check copies the source to two different temporary paths, performs a fresh
 locked dependency installation in each path, builds all three distributions,
-packs the Claude desktop extension, creates the npm tarball, and compares every output byte. It fails if any file
+packs the Claude desktop extension, builds the Claude plugin, creates the npm
+tarball, and compares every output byte. It fails if any file
 is missing or differs. On success it prints the Node/npm versions and one
 SHA-256 digest over the sorted output manifest; two parties verifying the same
 commit can compare that digest directly.

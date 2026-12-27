@@ -20,8 +20,9 @@ name: publish
 # package.json names a version that is not out yet, this workflow publishes
 # it to npm, tags it vX.Y.Z with a GitHub Release whose notes are its
 # CHANGELOG.md entry and the Claude desktop extension attached, and lists it
-# in the MCP Registry. The plan job checks
-# each of the three first, so a run that failed half way can simply be re-run.
+# in the MCP Registry. It also puts the Claude plugin on the claude-plugin
+# branch, which Anthropic's directory follows. The plan job checks
+# each of the four first, so a run that failed half way can simply be re-run.
 
 on:
   push:
@@ -52,6 +53,7 @@ jobs:
       npm: ${{ steps.todo.outputs.npm }}
       release: ${{ steps.todo.outputs.release }}
       registry: ${{ steps.todo.outputs.registry }}
+      plugin: ${{ steps.todo.outputs.plugin }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
@@ -68,15 +70,17 @@ jobs:
         run: |
           version="$(node -p "require('./package.json').version")"
           name="$(node -p "require('./server.json').name")"
-          npm=no; release=no; registry=no
+          npm=no; release=no; registry=no; plugin=no
           if [ "$LIVE" = true ]; then
             npm view "jsonloupe@$version" version > /dev/null 2>&1 || npm=yes
             gh release view "v$version" > /dev/null 2>&1 || release=yes
             listed="$(curl -s -o /dev/null -w '%{http_code}' "https://registry.modelcontextprotocol.io/v0/servers/${name/\//%2F}/versions/$version")"
             [ "$listed" = 200 ] || registry=yes
+            built="$(gh api "repos/$GITHUB_REPOSITORY/contents/.claude-plugin/plugin.json?ref=claude-plugin" --jq '.content | @base64d | fromjson | .version' 2> /dev/null || true)"
+            [ "$built" = "$version" ] || plugin=yes
           fi
-          echo "jsonloupe $version still needs: npm $npm, GitHub Release $release, MCP Registry $registry (live: $LIVE)"
-          { echo "version=$version"; echo "npm=$npm"; echo "release=$release"; echo "registry=$registry"; } >> "$GITHUB_OUTPUT"
+          echo "jsonloupe $version still needs: npm $npm, GitHub Release $release, MCP Registry $registry, Claude plugin $plugin (live: $LIVE)"
+          { echo "version=$version"; echo "npm=$npm"; echo "release=$release"; echo "registry=$registry"; echo "plugin=$plugin"; } >> "$GITHUB_OUTPUT"
 
       - name: The changelog must describe this version
         run: node scripts/release-notes.mjs "$(node -p "require('./package.json').version")" > /dev/null
@@ -221,3 +225,61 @@ jobs:
           tar -xzf "$RUNNER_TEMP/mcp-publisher.tar.gz" -C "$RUNNER_TEMP" mcp-publisher
           "$RUNNER_TEMP/mcp-publisher" login github-oidc
           "$RUNNER_TEMP/mcp-publisher" publish
+
+  # The Claude plugin, as a folder of plain files on a branch of its own:
+  # Anthropic's directory follows that branch and offers each new version it
+  # finds there. Built here, committed by the next job, so that the token that
+  # can write to the repository never runs a dependency's code.
+  plugin:
+    needs: plan
+    if: needs.plan.outputs.plugin == 'yes' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: "24.22.1"
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run build:plugin
+      - run: npm run smoke:mcp -- --plugin
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: plugin
+          path: dist-plugin
+          # .claude-plugin/ and .mcp.json are what make the folder a plugin.
+          include-hidden-files: true
+          if-no-files-found: error
+
+  plugin-branch:
+    needs: [plan, npm, served, plugin]
+    # After npm serves the version, like every other announcement of it. When
+    # only the plugin is missing, npm already does and the served job is skipped.
+    if: ${{ !cancelled() && needs.plan.outputs.plugin == 'yes' && needs.plugin.result == 'success' && (needs.npm.result == 'success' || needs.npm.result == 'skipped') && (needs.served.result == 'success' || needs.served.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # commits the built plugin to the claude-plugin branch
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: plugin
+          path: ${{ runner.temp }}/plugin
+      - name: Commit the plugin to its branch
+        env:
+          VERSION: ${{ needs.plan.outputs.version }}
+          GIT_INDEX_FILE: ${{ runner.temp }}/plugin-index
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+        run: |
+          test -f "$RUNNER_TEMP/plugin/.claude-plugin/plugin.json"
+          git -C "$RUNNER_TEMP/plugin" --git-dir="$GITHUB_WORKSPACE/.git" --work-tree=. add --all --force .
+          tree="$(git write-tree)"
+          parent="$(git ls-remote origin refs/heads/claude-plugin | cut -f1)"
+          if [ -n "$parent" ]; then git fetch --depth=1 origin "$parent"; fi
+          commit="$(git commit-tree "$tree" ${parent:+-p "$parent"} -m "jsonloupe $VERSION" -m "Built from $GITHUB_REPOSITORY@$GITHUB_SHA")"
+          git push origin "$commit:refs/heads/claude-plugin"

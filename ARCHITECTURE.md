@@ -77,6 +77,12 @@ tool list from the package and the server. The Claude app runs the entry file
 in its own Node process, so the server must not start `node` itself; its
 document threads are worker threads, which run there.
 
+`scripts/build-plugin.mjs` builds the Claude plugin into `dist-plugin/`: the
+prose in `claude-plugin/`, a manifest from `src/mcp/plugin.ts`, and the MCP
+server split into readable files. Anthropic's directory sends code it cannot
+read, or any file over 256 KB, to a person, so this build uses Node's own Zstd
+in place of the inlined wasm and leaves out a validator the server never calls.
+
 The CLI is built twice, apart on purpose. `dist-cli/commands.js` holds the
 converter verbs and gets no asset plugins, so a converter import of the codec
 fails to bundle rather than growing what every `inspect` loads.
