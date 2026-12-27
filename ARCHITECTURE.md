@@ -70,6 +70,13 @@ therefore has the same meaning on every surface.
 implementations into `dist-cli/` and `dist-mcp/`, leaving the published package
 with zero runtime dependencies.
 
+`scripts/build-mcpb.mjs` packs that MCP server, unchanged, with a manifest and
+an icon into `dist-mcpb/jsonloupe.mcpb`, the Claude desktop extension. The
+manifest comes from `src/mcp/extension.ts`, which reads the version and the
+tool list from the package and the server. The Claude app runs the entry file
+in its own Node process, so the server must not start `node` itself; its
+document threads are worker threads, which run there.
+
 The CLI is built twice, apart on purpose. `dist-cli/commands.js` holds the
 converter verbs and gets no asset plugins, so a converter import of the codec
 fails to bundle rather than growing what every `inspect` loads.
@@ -106,5 +113,5 @@ CI runs the contract linter, the test suite with an 80% statement threshold,
 TypeScript checks, production builds, and the clean-path repeatability check.
 A version bump merged to `main` triggers `.github/workflows/publish.yml`, which
 uses npm trusted publishing and short-lived OIDC identity, then creates the
-version's tag and GitHub Release and lists it in the MCP Registry. Verification
-instructions are in [RELEASING.md](RELEASING.md).
+version's tag and GitHub Release, with the Claude desktop extension attached,
+and lists it in the MCP Registry. Verification instructions are in [RELEASING.md](RELEASING.md).

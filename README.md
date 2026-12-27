@@ -511,6 +511,26 @@ this routing rule in its project instructions (for example `AGENTS.md` or
 > Otherwise prefer the JsonLoupe MCP over ad-hoc Python whenever it supports the
 > operation; use custom shell code only when JsonLoupe cannot answer it.
 
+### Claude desktop extension
+
+The same server installs into the Claude desktop app for macOS and Windows as
+one file, with no terminal and no Node.js to install:
+
+1. Download [jsonloupe.mcpb](https://github.com/priyanshuN/jsonloupe/releases/latest/download/jsonloupe.mcpb).
+2. Open it with the Claude app and choose **Install**.
+3. Name a file and ask: "How many records in `~/Downloads/orders.json` have the
+   status FAILED?"
+
+Give the file's path rather than attaching the file: an attached file is
+uploaded to the chat, where the extension cannot see it. In Finder,
+⌥-right-click offers **Copy as Pathname**; in Windows Explorer, right-click
+offers **Copy as path**.
+
+The file is opened and searched on your computer and the extension makes no
+network calls. What Claude receives is each tool's answer: counts, field names,
+and the rows or values it asked for. [RELEASING.md](RELEASING.md#verify-the-claude-desktop-extension)
+shows how to verify the download.
+
 ### In the browser: WebMCP
 
 Where the browser exposes [WebMCP](https://webmachinelearning.github.io/webmcp/)
@@ -565,6 +585,7 @@ npm run lint:headers   # every source file carries the MIT SPDX and copyright no
 npm run coverage   # same suite with enforced 90% statement / 80% branch floors
 npm run build      # type checks + vite build + the MCP and CLI bundles
 npm run build:mcp  # or build:cli — one target's type check and bundle only
+npm run build:mcpb # the Claude desktop extension, dist-mcpb/jsonloupe.mcpb
 npm run test:a11y  # real Chromium: axe, keyboard/focus, playbook and WebMCP journeys (run after build)
 npm run check:site-headers # verify the live OpenSSF hardening headers
 npm run check:reproducible-build  # clean locked installs must produce identical bytes

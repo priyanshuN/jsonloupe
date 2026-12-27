@@ -585,7 +585,7 @@ export function buildXlsx(tables: XlsxTable[]): Uint8Array {
 
   sheets.forEach((data, i) => parts.push({ path: `xl/worksheets/sheet${i + 1}.xml`, data }));
 
-  return zipStore(parts.map((p) => ({ path: p.path, bytes: new TextEncoder().encode(p.data) })));
+  return zipFiles(parts.map((p) => ({ path: p.path, bytes: new TextEncoder().encode(p.data) })));
 }
 
 /**
@@ -594,7 +594,7 @@ export function buildXlsx(tables: XlsxTable[]): Uint8Array {
  */
 export function zipTextFiles(files: { name: string; text: string }[]): Uint8Array {
   const enc = new TextEncoder();
-  return zipStore(files.map((f) => ({ path: f.name, bytes: enc.encode(f.text) })));
+  return zipFiles(files.map((f) => ({ path: f.name, bytes: enc.encode(f.text) })));
 }
 
 // ---------- zip (store) ----------
@@ -627,7 +627,8 @@ interface Entry {
   bytes: Uint8Array;
 }
 
-function zipStore(entries: Entry[]): Uint8Array {
+/** A stored (uncompressed) zip. The bytes depend only on the entries, so builds can be compared. */
+export function zipFiles(entries: Entry[]): Uint8Array {
   const enc = new TextEncoder();
   const named = entries.map((e) => ({ ...e, name: enc.encode(e.path), crc: crc32(e.bytes) }));
 

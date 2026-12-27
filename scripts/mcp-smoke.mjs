@@ -10,8 +10,10 @@
 // That is the whole bargain — the blob stays here, only answers travel.
 //
 //   node scripts/mcp-smoke.mjs
+//   node scripts/mcp-smoke.mjs --extension   the same, on the server unpacked from
+//                                           dist-mcpb/jsonloupe.mcpb (build:mcpb first)
 
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { createWriteStream } from 'node:fs';
 import { once } from 'node:events';
@@ -25,6 +27,8 @@ const RESPONSE_BUDGET = 50_000;
 const TASKS = 70_000;
 /** 2^53 + 1: the smallest integer a float cannot tell from its neighbour. */
 const INT64 = '9007199254740993';
+
+const asExtension = process.argv.includes('--extension');
 
 const failures = [];
 function check(name, ok, detail = '') {
@@ -123,7 +127,17 @@ try {
   const size = (await stat(fixture)).size;
   console.log(`${(size / 1024 / 1024).toFixed(1)} MB at ${fixture}`);
 
-  const child = spawn(process.execPath, [join(root, 'bin', 'jsonloupe-mcp.mjs')], {
+  let entry = join(root, 'bin', 'jsonloupe-mcp.mjs');
+  if (asExtension) {
+    // Unpacked by someone else's unzip, outside the repository, and started
+    // from the manifest: nothing here can lean on node_modules or on our writer.
+    const unpacked = join(dir, 'extension');
+    execFileSync('unzip', ['-q', join(root, 'dist-mcpb', 'jsonloupe.mcpb'), '-d', unpacked]);
+    const manifest = JSON.parse(await readFile(join(unpacked, 'manifest.json'), 'utf8'));
+    entry = manifest.server.mcp_config.args[0].replace('${__dirname}', unpacked);
+    console.log(`extension ${manifest.version}, started from ${manifest.server.entry_point}`);
+  }
+  const child = spawn(process.execPath, [entry], {
     stdio: ['pipe', 'pipe', 'inherit'],
   });
   const rpc = client(child);
@@ -284,21 +298,23 @@ try {
   console.log(`\ntotal response bytes: ${rpc.bytes} (budget ${RESPONSE_BUDGET}) · fixture ${(size / 1024 / 1024).toFixed(1)} MB`);
   check(`every response together stays under ${RESPONSE_BUDGET} bytes`, rpc.bytes < RESPONSE_BUDGET, `${rpc.bytes} bytes`);
 
-  // The same server through the main command, the way the MCP Registry starts
-  // it (npx -y jsonloupe mcp). It must answer, and it must exit when the client
-  // closes stdin instead of falling through to the viewer.
-  const viaVerb = spawn(process.execPath, [join(root, 'bin', 'jsonloupe.mjs'), 'mcp'], {
-    stdio: ['pipe', 'pipe', 'inherit'],
-  });
-  const verbInit = await client(viaVerb).request('initialize', {
-    protocolVersion: '2025-06-18',
-    capabilities: {},
-    clientInfo: { name: 'jsonloupe-smoke', version: '0' },
-  });
-  check('`jsonloupe mcp` starts the same server', verbInit.result?.serverInfo?.name === 'jsonloupe', JSON.stringify(verbInit).slice(0, 200));
-  viaVerb.stdin.end();
-  const [verbExit] = await once(viaVerb, 'exit');
-  check('`jsonloupe mcp` exits 0 when the client closes stdin', verbExit === 0, `exit ${verbExit}`);
+  if (!asExtension) {
+    // The same server through the main command, the way the MCP Registry starts
+    // it (npx -y jsonloupe mcp). It must answer, and it must exit when the client
+    // closes stdin instead of falling through to the viewer.
+    const viaVerb = spawn(process.execPath, [join(root, 'bin', 'jsonloupe.mjs'), 'mcp'], {
+      stdio: ['pipe', 'pipe', 'inherit'],
+    });
+    const verbInit = await client(viaVerb).request('initialize', {
+      protocolVersion: '2025-06-18',
+      capabilities: {},
+      clientInfo: { name: 'jsonloupe-smoke', version: '0' },
+    });
+    check('`jsonloupe mcp` starts the same server', verbInit.result?.serverInfo?.name === 'jsonloupe', JSON.stringify(verbInit).slice(0, 200));
+    viaVerb.stdin.end();
+    const [verbExit] = await once(viaVerb, 'exit');
+    check('`jsonloupe mcp` exits 0 when the client closes stdin', verbExit === 0, `exit ${verbExit}`);
+  }
 } finally {
   await rm(dir, { recursive: true, force: true });
 }

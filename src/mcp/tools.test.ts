@@ -1000,3 +1000,38 @@ describe('failures stay inside the tool call', () => {
     });
   });
 });
+
+// ---------- paths from the home folder ----------
+
+describe('a path that starts with ~/', () => {
+  // homedir() reads HOME (USERPROFILE on Windows) on every call.
+  const variable = process.platform === 'win32' ? 'USERPROFILE' : 'HOME';
+
+  it('is opened and written in the home folder by every argument that names a file', async () => {
+    vi.stubEnv(variable, dir);
+    try {
+      await writeFile(join(dir, 'home.json'), DOC);
+      expect((await call('load_doc', { path: '~/home.json' })).isError).toBe(false);
+      const counted = await call('run_query', { filePath: '~/home.json', query: '$.tasks[*] | count' });
+      expect(counted.structuredContent).toMatchObject({ ok: true, value: '2' });
+      const wrote = await call('export_result', {
+        filePath: '~/home.json', query: '$.tasks[*] | pluck(@.id)', format: 'csv', outPath: '~/home-ids.csv',
+      });
+      expect(wrote.isError).toBe(false);
+      expect(await readFile(join(dir, 'home-ids.csv'), 'utf8')).toContain(INT64);
+      expect((await call('draft_spec', { docId: 'd1', outPath: '~/home.spec.json' })).isError).toBe(false);
+      expect((await call('convert', { docId: 'd1', specPath: '~/home.spec.json', outPath: '~/home.xlsx' })).isError).toBe(false);
+      await writeFile(join(dir, 'home.playbook.json'), 'not a playbook');
+      expect((await call('run_checks', { docId: 'd1', playbookPath: '~/home.playbook.json' })).text).toContain('not a playbook');
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it('leaves a query, and a name that only begins with ~, alone', async () => {
+    await load(DOC);
+    // Expanded, this would be a complaint about "/", the start of the home folder.
+    expect((await call('get_schema', { docId: 'd1', path: '~/tasks' })).text).toContain("unexpected '~'");
+    expect((await call('load_doc', { path: '~other/home.json' })).text).toContain("'~other/home.json'");
+  });
+});

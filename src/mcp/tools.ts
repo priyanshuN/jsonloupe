@@ -9,6 +9,8 @@
 // small spec, but it never walks rows or invents cells during conversion.
 
 import { readFile, writeFile } from 'node:fs/promises';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
 import { MAX_DOCS, type DocEntry, type DocPool } from './pool';
 import { readPlaybookFile } from './playbook-file';
 import type {
@@ -122,7 +124,7 @@ export const TOOLS: ToolDefinition[] = [
     inputSchema: {
       type: 'object',
       properties: {
-        path: { type: 'string', description: 'Absolute or relative path to a .json/.jsonl/.zst file.' },
+        path: { type: 'string', description: 'Path to a .json/.jsonl/.zst file: absolute, relative, or from the home folder as ~/Downloads/orders.json.' },
         text: { type: 'string', description: 'Inline document text, or a compressed payload string.' },
       },
     },
@@ -469,7 +471,7 @@ export class ToolRouter {
 
   async call(name: string, args: Args): Promise<ToolResponse> {
     try {
-      return this.finish(name, await this.dispatch(name, args ?? {}));
+      return this.finish(name, await this.dispatch(name, withHome(name, args ?? {})));
     } catch (err) {
       // A dead thread, an unreadable file, a bug: the tool call fails, the
       // server does not. The caller gets the reason and can try another doc.
@@ -883,6 +885,22 @@ async function readPlaybook(path: string): Promise<{ ok: true; text: string } | 
   } catch (error) {
     return { ok: false, error: `could not read playbook: ${error instanceof Error ? error.message : String(error)}` };
   }
+}
+
+/**
+ * `~/Downloads/orders.json` is how a person in a chat app names a file, and the
+ * model there cannot know the home folder's real path. There is no shell between
+ * them and this server to expand it, so the server does. `path` is a file only
+ * in load_doc; in get_schema and sample it is a query.
+ */
+function withHome(name: string, args: Args): Args {
+  const keys = ['filePath', 'outPath', 'specPath', 'playbookPath', ...(name === 'load_doc' ? ['path'] : [])];
+  const expanded = { ...args };
+  for (const key of keys) {
+    const value = expanded[key];
+    if (typeof value === 'string' && /^~(?=$|[\\/])/.test(value)) expanded[key] = join(homedir(), value.slice(1));
+  }
+  return expanded;
 }
 
 function str(v: unknown): string | undefined {

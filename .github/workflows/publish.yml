@@ -19,7 +19,8 @@ name: publish
 # A release needs no hands after its version bump merges. When main's
 # package.json names a version that is not out yet, this workflow publishes
 # it to npm, tags it vX.Y.Z with a GitHub Release whose notes are its
-# CHANGELOG.md entry, and lists it in the MCP Registry. The plan job checks
+# CHANGELOG.md entry and the Claude desktop extension attached, and lists it
+# in the MCP Registry. The plan job checks
 # each of the three first, so a run that failed half way can simply be re-run.
 
 on:
@@ -147,22 +148,58 @@ jobs:
           echo "npm still does not serve jsonloupe@$VERSION after 10 minutes"
           exit 1
 
+  # The Claude desktop extension is a download on the GitHub Release, which
+  # npm's provenance does not cover, so it gets its own signed attestation. It
+  # is built apart from the release job, whose token can write to the
+  # repository and so should not run a dependency's code.
+  extension:
+    needs: plan
+    if: needs.plan.outputs.release == 'yes' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # signs the attestation through Sigstore
+      attestations: write # stores it with the repository
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: "24.22.1"
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run build:mcpb
+      - run: npm run smoke:mcp -- --extension
+      - name: Attest the extension
+        if: needs.plan.outputs.release == 'yes'
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: dist-mcpb/jsonloupe.mcpb
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: extension
+          path: dist-mcpb/jsonloupe.mcpb
+          if-no-files-found: error
+
   release:
-    needs: [plan, served]
+    needs: [plan, served, extension]
     # The tag follows npm, so a vX.Y.Z tag always names a version npm serves.
-    if: ${{ !cancelled() && needs.plan.outputs.release == 'yes' && needs.served.result == 'success' }}
+    if: ${{ !cancelled() && needs.plan.outputs.release == 'yes' && needs.served.result == 'success' && needs.extension.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write # creates the vX.Y.Z tag and its GitHub Release
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: extension
+          path: ${{ runner.temp }}/extension
       - name: Tag vX.Y.Z with the changelog entry as notes
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.plan.outputs.version }}
         run: |
           node scripts/release-notes.mjs "$VERSION" > "$RUNNER_TEMP/notes.md"
-          gh release create "v$VERSION" --target "$GITHUB_SHA" --title "$VERSION" --notes-file "$RUNNER_TEMP/notes.md"
+          gh release create "v$VERSION" "$RUNNER_TEMP/extension/jsonloupe.mcpb" --target "$GITHUB_SHA" --title "$VERSION" --notes-file "$RUNNER_TEMP/notes.md"
 
   registry:
     needs: [plan, served]
