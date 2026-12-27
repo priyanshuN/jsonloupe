@@ -18,7 +18,9 @@ document outside model context, returns ten query details by default, profiles
 multiple or auto-discovered fields in one scan, compares and aggregates
 int64/decimals exactly, and streams complete filtered results atomically to CSV
 or JSONL. One-off analysis tools accept a file path directly and return a
-reusable document id. The MCP server makes no network calls.
+reusable document id. The MCP server makes no network calls. The same server
+installs into the Claude desktop app as one file, `jsonloupe.mcpb`, attached to
+each [GitHub Release](https://github.com/priyanshuN/jsonloupe/releases/latest).
 
 ## Docs
 

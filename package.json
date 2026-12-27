@@ -1,6 +1,6 @@
 {
   "name": "jsonloupe",
-  "version": "1.9.2",
+  "version": "1.10.0",
   "mcpName": "io.github.priyanshuN/jsonloupe",
   "description": "A loupe for large JSON — lossless, local-first viewer, differ, and query tool. Int64-exact, worker-powered, zstd-aware.",
   "license": "MIT",
@@ -74,6 +74,7 @@
     "test:a11y": "playwright test --config playwright.config.ts",
     "build": "node scripts/build.mjs",
     "build:mcp": "node scripts/build.mjs mcp",
+    "build:mcpb": "node scripts/build.mjs mcp && node scripts/build-mcpb.mjs",
     "build:cli": "node scripts/build.mjs cli",
     "check:reproducible-build": "node scripts/check-repeatable-build.mjs",
     "check:repeatable-build": "npm run check:reproducible-build",

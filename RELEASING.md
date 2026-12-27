@@ -37,7 +37,9 @@ GitHub's automatic source archives are not the npm artifact users install.
      `package.json`, and Glama's Auto-Release builds `jsonloupe@latest` on
      each GitHub Release;
    - creates the `vX.Y.Z` tag and its GitHub Release on the merged commit,
-     with the version's `CHANGELOG.md` entry as the notes;
+     with the version's `CHANGELOG.md` entry as the notes and the Claude
+     desktop extension, `jsonloupe.mcpb`, attached. A separate job builds,
+     tests and attests that file first; without it there is no release;
    - lists the version in the
      [MCP Registry](https://registry.modelcontextprotocol.io) through GitHub
      OIDC.
@@ -109,6 +111,21 @@ This is recorded as an unmet suggested OpenSSF criterion rather than being
 represented as stronger protection than exists. The npm artifact's registry
 signature and Sigstore provenance remain the authoritative verification path.
 
-If downloadable binaries or archives are added to GitHub Releases later, they
-must receive their own Sigstore bundle or SLSA provenance and verification
-instructions; npm provenance does not cover unrelated GitHub assets.
+npm provenance does not cover files on a GitHub Release. The one such file, the
+Claude desktop extension, has its own SLSA provenance, below. Any other
+download added later must have the same.
+
+## Verify the Claude desktop extension
+
+`jsonloupe.mcpb` is a zip holding the npm package's own MCP server, a manifest
+and an icon. The publish workflow signs a provenance attestation for it through
+Sigstore. With the [GitHub CLI](https://cli.github.com) installed, check a
+downloaded copy:
+
+```sh
+gh attestation verify jsonloupe.mcpb --repo priyanshuN/jsonloupe
+```
+
+The file is also reproducible: `npm ci && npm run build:mcpb` on the release's
+tag writes the same bytes to `dist-mcpb/jsonloupe.mcpb`. The file carries no
+signature of the extension format's own.

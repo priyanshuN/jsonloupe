@@ -67,6 +67,10 @@ jobs:
         run: npm run build
       - if: needs.changes.outputs.docs_only != 'true'
         run: npm run smoke:mcp
+      # The Claude desktop extension carries the same server: pack it, unpack
+      # it elsewhere, and drive that copy.
+      - if: needs.changes.outputs.docs_only != 'true'
+        run: node scripts/build-mcpb.mjs && npm run smoke:mcp -- --extension
       - if: needs.changes.outputs.docs_only != 'true'
         run: npm run check:reproducible-build
 

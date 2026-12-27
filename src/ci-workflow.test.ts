@@ -30,10 +30,10 @@ describe('the docs-only fast path', () => {
 
   it('skips only the test steps that cannot read Markdown', () => {
     const test = job('test');
-    for (const command of ['npm run build', 'npm run smoke:mcp', 'npm run check:reproducible-build']) {
+    for (const command of ['npm run build', 'npm run smoke:mcp', 'node scripts/build-mcpb.mjs && npm run smoke:mcp -- --extension', 'npm run check:reproducible-build']) {
       expect(test).toContain(`      - if: ${guard}\n        run: ${command}\n`);
     }
-    expect(test.split(guard)).toHaveLength(4);
+    expect(test.split(guard)).toHaveLength(5);
   });
 
   it('always runs install, audit, lint and the unit tests, which read the docs', () => {

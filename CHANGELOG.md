@@ -2,6 +2,23 @@
 
 Notable changes to jsonloupe. Dates are UTC.
 
+## 1.10.0 — 2026-12-27
+
+- **Claude desktop extension.** `jsonloupe.mcpb`, attached to each GitHub
+  Release from this one on, installs the MCP server into the Claude desktop app
+  for macOS and Windows by opening one file. There is no terminal step and no
+  Node.js to install. Name a file on your computer and ask about it; the file is
+  opened there, and Claude receives only the answers. The file has a signed
+  provenance attestation, and RELEASING.md shows how to check it.
+- **`~/` in MCP paths.** Every MCP tool that takes a file path now accepts one
+  from the home folder, such as `~/Downloads/orders.json`. A chat app has no
+  shell to expand it.
+- **Typing with an IME.** On Japanese, Chinese and Korean keyboards, Enter
+  confirms the word being composed. Search, Ask, the query fields and the inline
+  editor no longer treat that Enter as "commit" on half-typed text.
+- **jsonloupe.dev.** Three new guides cover long ids that `JSON.parse` rounds,
+  nested JSON to Excel, and opening large JSON files.
+
 ## 1.9.2 — 2026-10-27
 
 - **MCP tools name the tool to use instead.** Each of the twelve tool

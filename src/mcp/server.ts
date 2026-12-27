@@ -30,7 +30,8 @@ use inspect, draft_spec, review or edit that small spec, then convert;
 conversion rows stay outside the conversation too. Every response is capped, so
 prefer aggregates/profile or offset+limit over asking for everything. Numeric
 filters and aggregates keep exact digits — an int64 id read here is the id, not
-a float that looks like one.`;
+a float that looks like one. Every tool reads files on this computer by path; a
+path may start with ~/ for the home folder, e.g. ~/Downloads/orders.json.`;
 
 export async function main(): Promise<void> {
   const pool = new DocPool(() => threadDocHost());

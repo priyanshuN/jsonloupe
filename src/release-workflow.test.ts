@@ -40,16 +40,31 @@ describe('the publish workflow', () => {
     expect(served).toContain('needs: [plan, npm]');
     expect(served).toContain("(needs.npm.result == 'success' || needs.npm.result == 'skipped')");
     expect(served).toContain('npm view "jsonloupe@$VERSION" version --prefer-online');
+    expect(job('release')).toContain('needs: [plan, served, extension]');
+    expect(job('registry')).toContain('needs: [plan, served]');
     for (const name of ['release', 'registry']) {
-      expect(job(name)).toContain('needs: [plan, served]');
       expect(job(name)).toContain("needs.served.result == 'success'");
     }
+  });
+
+  it('attaches the attested Claude desktop extension to the GitHub Release', () => {
+    const job = (name: string) => publishWorkflow.match(new RegExp(`\\n  ${name}:\\n[\\s\\S]*?(?=\\n  \\w+:\\n|$)`))?.[0] ?? '';
+    const extension = job('extension');
+    expect(extension).toContain('npm run build:mcpb');
+    expect(extension).toContain('npm run smoke:mcp -- --extension');
+    expect(extension).toContain('subject-path: dist-mcpb/jsonloupe.mcpb');
+    expect(extension).not.toContain('contents: write');
+    // README links to releases/latest/download/jsonloupe.mcpb, so a release
+    // without the file would break the download for everyone.
+    expect(job('release')).toContain("needs.extension.result == 'success'");
+    expect(job('release')).toContain('gh release create "v$VERSION" "$RUNNER_TEMP/extension/jsonloupe.mcpb"');
+    expect(job('release')).not.toContain('npm ci');
   });
 
   it('gives each job only the permissions it uses', () => {
     expect(publishWorkflow).toMatch(/^permissions:\n\s+contents: read\n/m);
     expect(publishWorkflow.match(/contents: write/g)).toHaveLength(1);
-    expect(publishWorkflow.match(/id-token: write/g)).toHaveLength(2);
+    expect(publishWorkflow.match(/id-token: write/g)).toHaveLength(3);
     // A stored token takes precedence over OIDC and silently ends trusted publishing.
     expect(publishWorkflow).not.toMatch(/NODE_AUTH_TOKEN:|secrets\./);
     expect(publishWorkflow).toContain('npm publish --provenance --access public');
