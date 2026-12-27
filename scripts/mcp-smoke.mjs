@@ -12,9 +12,10 @@
 //   node scripts/mcp-smoke.mjs
 //   node scripts/mcp-smoke.mjs --extension   the same, on the server unpacked from
 //                                           dist-mcpb/jsonloupe.mcpb (build:mcpb first)
+//   node scripts/mcp-smoke.mjs --plugin      the same, on a copy of dist-plugin (build:plugin first)
 
 import { execFileSync, spawn } from 'node:child_process';
-import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { cp, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { createWriteStream } from 'node:fs';
 import { once } from 'node:events';
 import { tmpdir } from 'node:os';
@@ -29,6 +30,7 @@ const TASKS = 70_000;
 const INT64 = '9007199254740993';
 
 const asExtension = process.argv.includes('--extension');
+const asPlugin = process.argv.includes('--plugin');
 
 const failures = [];
 function check(name, ok, detail = '') {
@@ -136,6 +138,14 @@ try {
     const manifest = JSON.parse(await readFile(join(unpacked, 'manifest.json'), 'utf8'));
     entry = manifest.server.mcp_config.args[0].replace('${__dirname}', unpacked);
     console.log(`extension ${manifest.version}, started from ${manifest.server.entry_point}`);
+  }
+  if (asPlugin) {
+    // Installing a plugin copies its folder and nothing around it.
+    const installed = join(dir, 'plugin');
+    await cp(join(root, 'dist-plugin'), installed, { recursive: true });
+    const { mcpServers } = JSON.parse(await readFile(join(installed, '.mcp.json'), 'utf8'));
+    entry = mcpServers.jsonloupe.args[0].replace('${CLAUDE_PLUGIN_ROOT}', installed);
+    console.log(`plugin, started from ${mcpServers.jsonloupe.args[0]}`);
   }
   const child = spawn(process.execPath, [entry], {
     stdio: ['pipe', 'pipe', 'inherit'],
@@ -298,7 +308,7 @@ try {
   console.log(`\ntotal response bytes: ${rpc.bytes} (budget ${RESPONSE_BUDGET}) · fixture ${(size / 1024 / 1024).toFixed(1)} MB`);
   check(`every response together stays under ${RESPONSE_BUDGET} bytes`, rpc.bytes < RESPONSE_BUDGET, `${rpc.bytes} bytes`);
 
-  if (!asExtension) {
+  if (!asExtension && !asPlugin) {
     // The same server through the main command, the way the MCP Registry starts
     // it (npx -y jsonloupe mcp). It must answer, and it must exit when the client
     // closes stdin instead of falling through to the viewer.

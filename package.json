@@ -75,6 +75,7 @@
     "build": "node scripts/build.mjs",
     "build:mcp": "node scripts/build.mjs mcp",
     "build:mcpb": "node scripts/build.mjs mcp && node scripts/build-mcpb.mjs",
+    "build:plugin": "node scripts/build-plugin.mjs",
     "build:cli": "node scripts/build.mjs cli",
     "check:reproducible-build": "node scripts/check-repeatable-build.mjs",
     "check:repeatable-build": "npm run check:reproducible-build",

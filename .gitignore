@@ -2,6 +2,7 @@ node_modules/
 dist/
 dist-mcp/
 dist-mcpb/
+dist-plugin/
 dist-cli/
 .api-key
 .anthropic-key

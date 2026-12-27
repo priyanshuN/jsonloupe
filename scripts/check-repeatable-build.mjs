@@ -14,8 +14,8 @@ import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const scratch = await mkdtemp(join(tmpdir(), 'jsonloupe-repeatable-'));
-const generated = ['dist', 'dist-cli', 'dist-mcp', 'dist-mcpb'];
-const skipped = new Set(['.git', 'coverage', 'dist', 'dist-cli', 'dist-mcp', 'dist-mcpb', 'node_modules']);
+const generated = ['dist', 'dist-cli', 'dist-mcp', 'dist-mcpb', 'dist-plugin'];
+const skipped = new Set(['.git', 'coverage', 'dist', 'dist-cli', 'dist-mcp', 'dist-mcpb', 'dist-plugin', 'node_modules']);
 const skippedFiles = new Set(['.api-key', '.anthropic-key', '.DS_Store']);
 
 function npm(cwd, ...args) {
@@ -67,6 +67,7 @@ async function build(run) {
   npm(checkout, 'ci', '--ignore-scripts', '--no-audit', '--no-fund');
   npm(checkout, 'run', 'build');
   npm(checkout, 'run', 'build:mcpb');
+  npm(checkout, 'run', 'build:plugin');
 
   const manifest = new Map();
   for (const output of generated) {

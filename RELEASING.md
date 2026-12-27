@@ -44,8 +44,13 @@ GitHub's automatic source archives are not the npm artifact users install.
      [MCP Registry](https://registry.modelcontextprotocol.io) through GitHub
      OIDC.
 
+   - commits the Claude plugin, built from the same source, to the
+     `claude-plugin` branch. Anthropic's directory follows that branch and
+     scans each new version it finds there. The branch holds only the built
+     plugin, so nobody edits it by hand.
+
    No one needs to create the tag or the GitHub Release by hand. The workflow
-   checks npm, the tag and the registry before each step, so a run that failed
+   checks npm, the tag, the registry and the plugin branch before each step, so a run that failed
    part way can be re-run from the Actions tab.
 5. Verify the registry version, provenance, and clean installation before
    announcing it.

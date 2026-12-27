@@ -61,9 +61,26 @@ describe('the publish workflow', () => {
     expect(job('release')).not.toContain('npm ci');
   });
 
+  it('puts the built Claude plugin on the branch Anthropic\'s directory follows', () => {
+    const job = (name: string) => publishWorkflow.match(new RegExp(`\\n  ${name}:\\n[\\s\\S]*?(?=\\n  [\\w-]+:\\n|$)`))?.[0] ?? '';
+    const plugin = job('plugin');
+    expect(plugin).toContain('npm run build:plugin');
+    expect(plugin).toContain('npm run smoke:mcp -- --plugin');
+    // Without this the upload drops .claude-plugin/ and .mcp.json, silently.
+    expect(plugin).toContain('include-hidden-files: true');
+    expect(plugin).not.toContain('contents: write');
+    const branch = job('plugin-branch');
+    expect(branch).not.toContain('npm ci');
+    expect(branch).toContain('test -f "$RUNNER_TEMP/plugin/.claude-plugin/plugin.json"');
+    expect(branch).toContain('git push origin "$commit:refs/heads/claude-plugin"');
+    expect(branch).not.toMatch(/--force"|push -f|push --force/);
+    // A failed npm publish skips the served job, which must not read as "already served".
+    expect(branch).toContain("(needs.npm.result == 'success' || needs.npm.result == 'skipped')");
+  });
+
   it('gives each job only the permissions it uses', () => {
     expect(publishWorkflow).toMatch(/^permissions:\n\s+contents: read\n/m);
-    expect(publishWorkflow.match(/contents: write/g)).toHaveLength(1);
+    expect(publishWorkflow.match(/contents: write/g)).toHaveLength(2);
     expect(publishWorkflow.match(/id-token: write/g)).toHaveLength(3);
     // A stored token takes precedence over OIDC and silently ends trusted publishing.
     expect(publishWorkflow).not.toMatch(/NODE_AUTH_TOKEN:|secrets\./);

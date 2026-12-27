@@ -71,6 +71,9 @@ jobs:
       # it elsewhere, and drive that copy.
       - if: needs.changes.outputs.docs_only != 'true'
         run: node scripts/build-mcpb.mjs && npm run smoke:mcp -- --extension
+      # So does the Claude plugin, built into smaller files with Node's Zstd.
+      - if: needs.changes.outputs.docs_only != 'true'
+        run: npm run build:plugin && npm run smoke:mcp -- --plugin
       - if: needs.changes.outputs.docs_only != 'true'
         run: npm run check:reproducible-build
 

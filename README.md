@@ -586,6 +586,7 @@ npm run coverage   # same suite with enforced 90% statement / 80% branch floors
 npm run build      # type checks + vite build + the MCP and CLI bundles
 npm run build:mcp  # or build:cli — one target's type check and bundle only
 npm run build:mcpb # the Claude desktop extension, dist-mcpb/jsonloupe.mcpb
+npm run build:plugin # the Claude plugin, dist-plugin/
 npm run test:a11y  # real Chromium: axe, keyboard/focus, playbook and WebMCP journeys (run after build)
 npm run check:site-headers # verify the live OpenSSF hardening headers
 npm run check:reproducible-build  # clean locked installs must produce identical bytes
