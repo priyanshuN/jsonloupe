@@ -104,6 +104,6 @@ describe('security.txt', () => {
   });
 
   it('survives the Pages upload, which drops hidden folders by default', () => {
-    expect(deployWorkflow).toMatch(/upload-pages-artifact@\S+ # v5\.0\.0\n\s+with:\n\s+path: dist\n\s+include-hidden-files: true/);
+    expect(deployWorkflow).toMatch(/upload-pages-artifact@\S+ # v\S+\n\s+with:\n\s+path: dist\n\s+include-hidden-files: true/);
   });
 });
